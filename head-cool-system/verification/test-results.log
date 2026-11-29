@@ -1,0 +1,28 @@
+test_claiming_pass_after_only_failed_attempts_rejected (test_audit.HeadCoolSystemTests.test_claiming_pass_after_only_failed_attempts_rejected) ... ok
+test_duplicate_ac_rejected (test_audit.HeadCoolSystemTests.test_duplicate_ac_rejected) ... ok
+test_goal_change_after_lock_rejected (test_audit.HeadCoolSystemTests.test_goal_change_after_lock_rejected) ... ok
+test_interleaved_same_method_failures_still_need_diagnosis (test_audit.HeadCoolSystemTests.test_interleaved_same_method_failures_still_need_diagnosis) ... ok
+test_lock_command_refuses_overwrite (test_audit.HeadCoolSystemTests.test_lock_command_refuses_overwrite) ... ERROR: 既存Goal Lockと異なります。元の記録を保持し、正式な目標変更を新しいtraceに記録してください
+ok
+test_missing_observation_source_rejected (test_audit.HeadCoolSystemTests.test_missing_observation_source_rejected) ... ok
+test_missing_result_rejected (test_audit.HeadCoolSystemTests.test_missing_result_rejected) ... ok
+test_operation_without_ac_rejected (test_audit.HeadCoolSystemTests.test_operation_without_ac_rejected) ... ok
+test_pass_without_evidence_rejected (test_audit.HeadCoolSystemTests.test_pass_without_evidence_rejected) ... ok
+test_passing_verdict_with_unknown_rejected (test_audit.HeadCoolSystemTests.test_passing_verdict_with_unknown_rejected) ... ok
+test_repeating_after_two_failures_rejected_even_with_pivot (test_audit.HeadCoolSystemTests.test_repeating_after_two_failures_rejected_even_with_pivot) ... ok
+test_same_diagram_rejected_in_full (test_audit.HeadCoolSystemTests.test_same_diagram_rejected_in_full) ... ok
+test_skill_header_and_sections_present (test_audit.HeadCoolSystemTests.test_skill_header_and_sections_present) ... ok
+test_success_criterion_change_rejected (test_audit.HeadCoolSystemTests.test_success_criterion_change_rejected) ... ok
+test_three_distinct_failures_require_structure_change (test_audit.HeadCoolSystemTests.test_three_distinct_failures_require_structure_change) ... ok
+test_three_distinct_with_structural_pivot_passes (test_audit.HeadCoolSystemTests.test_three_distinct_with_structural_pivot_passes) ... ok
+test_three_failures_then_same_family_attempt_rejected (test_audit.HeadCoolSystemTests.test_three_failures_then_same_family_attempt_rejected) ... ok
+test_three_failures_with_old_family_pivot_rejected (test_audit.HeadCoolSystemTests.test_three_failures_with_old_family_pivot_rejected) ... ok
+test_two_failures_with_diagnosis_pass (test_audit.HeadCoolSystemTests.test_two_failures_with_diagnosis_pass) ... ok
+test_two_identical_failures_require_diagnosis (test_audit.HeadCoolSystemTests.test_two_identical_failures_require_diagnosis) ... ok
+test_unknown_without_reason_rejected (test_audit.HeadCoolSystemTests.test_unknown_without_reason_rejected) ... ok
+test_valid_example (test_audit.HeadCoolSystemTests.test_valid_example) ... ok
+
+----------------------------------------------------------------------
+Ran 22 tests in 0.009s
+
+OK

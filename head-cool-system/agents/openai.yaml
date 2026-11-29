@@ -1,0 +1,4 @@
+interface:
+  display_name: "頭冷やせシステム"
+  short_description: "設計から成果物検証まで、目標を固定して迷走を止める"
+  default_prompt: "$head-cool-system を使って、現状と目標を図で整理し、作業後に証拠付きで比較してください。"

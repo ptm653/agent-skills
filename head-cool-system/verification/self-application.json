@@ -1,0 +1,184 @@
+{
+  "task": "頭冷やせシステム自身の配布品質を検証する（自己適用）",
+  "mode": "full",
+  "goal_lock": {
+    "goal": "ユーザーの「頭冷やせシステム」を、持ち運べて実際に検証できるAgent Skillとして納品する",
+    "acceptance": [
+      {
+        "id": "AC1",
+        "criterion": "公開Agent Skills形式のSKILL.mdを含むパッケージ",
+        "verification": "メタデータYAMLのパース、規約チェック、ZIP展開"
+      },
+      {
+        "id": "AC2",
+        "criterion": "D0〜D4・目標固定・2回と3系統の失敗判定がスキルに明記される",
+        "verification": "SKILL.mdに対する自動テストと手動読解"
+      },
+      {
+        "id": "AC3",
+        "criterion": "正しい記録を通し、ゴール変更や反復失敗を含む不正記録を拒否する",
+        "verification": "正常・不正記録を実際の監査プログラムへ入力"
+      },
+      {
+        "id": "AC4",
+        "criterion": "監査スクリプトの回帰テストがすべて成功する",
+        "verification": "unittestの標準出力と終了コードを確認"
+      },
+      {
+        "id": "AC5",
+        "criterion": "展開可能なZIPと単体SKILL.mdが存在する",
+        "verification": "zipfileのCRC検査・SKILL.mdの存在確認"
+      },
+      {
+        "id": "AC6",
+        "criterion": "導入方法と制限が説明され、未インストールをインストール済みと誤認させない",
+        "verification": "READMEと最終報告を点検"
+      }
+    ],
+    "constraints": [
+      "ユーザーの既存ファイルを勝手に削除しない",
+      "ChatGPT環境へインストール済みと主張しない",
+      "他エージェントでの有効性を未試験なのに実証済みと主張しない",
+      "監査スクリプトはPython標準ライブラリのみ"
+    ],
+    "sha256": "7c13f97b2ea035cc5ed52942a2c7686d0a5d385bab89eca7b928843579a028f3"
+  },
+  "d0": {
+    "observations": [
+      {
+        "fact": "D0〜D4と同手法2回・3系統ピボットの要求が会話で明示済み",
+        "source": "2026-10-24のこの会話"
+      },
+      {
+        "fact": "SKILL.mdと監査コードの初版、および22件の単体テストを作成済み",
+        "source": "SKILL.md / scripts/audit.py / verification/test-results.log"
+      },
+      {
+        "fact": "スキルの成果物をインストールする手段はこの実行環境のツールからは確認できない",
+        "source": "現在利用可能なツール一覧（2026-10-24）"
+      }
+    ],
+    "inferred": [
+      "文章指示だけでは目標変更や検証漏れを見逃しやすい"
+    ],
+    "unknowns": [
+      "ChatGPT本体へ直接登録できるか",
+      "別のモデルがこのスキルを用いたときの遵守率"
+    ],
+    "problem": "手順を書くだけでは、実行可能性・目標のすり替え検出・納品物の整合が証明されない",
+    "diagram": "ユーザーの期待→スキル記述だけ→遵守したか不明→成果物の品質も不明"
+  },
+  "d1": {
+    "diagram": "ユーザーの期待→SKILL.mdの必須規則[AC1,AC2]→反例検出[AC3,AC4]→配布物[AC5]→導入案内[AC6]"
+  },
+  "d2": {
+    "hypothesis": "目標ロックとACごとの根拠、反例を使った自動検査を組み合わせれば、少なくとも記録の自己矛盾を減らせる",
+    "discriminating_test": "サンプル記録とゴールすり替え＋2回反復記録を同じaudit.pyへ入力し、終了コードを比較する",
+    "alternatives": [
+      {
+        "family": "instructions-only",
+        "tradeoff": "軽量だが遵守の追跡が弱い"
+      },
+      {
+        "family": "structured-trace",
+        "tradeoff": "再現可能だが記録負担がある"
+      },
+      {
+        "family": "adversarial-validation",
+        "tradeoff": "誤った記録を機械判定できるが真偽までは判別できない"
+      }
+    ],
+    "diagram": "SKILL.md→各段階の出力→Goal Lock/AC根拠→audit.py→正例/反例→検査ログ→ZIP納品"
+  },
+  "d3": {
+    "operations": [
+      {
+        "action": "SKILL.mdのYAMLと必須仕様を確認する",
+        "expected_effect": "Agent Skills形式として読めることを確認",
+        "acceptance_ids": [
+          "AC1",
+          "AC2"
+        ]
+      },
+      {
+        "action": "正常サンプルと意図的な不合格トレースを監査する",
+        "expected_effect": "不合格を合格扱いにしない",
+        "acceptance_ids": [
+          "AC3"
+        ]
+      },
+      {
+        "action": "Python unittest全件実行",
+        "expected_effect": "回帰バグを検出",
+        "acceptance_ids": [
+          "AC4"
+        ]
+      },
+      {
+        "action": "ZIPを生成し展開・CRCと内包物を検査",
+        "expected_effect": "受け取って利用できる配布物を得る",
+        "acceptance_ids": [
+          "AC5"
+        ]
+      },
+      {
+        "action": "READMEと最終回答の利用案内を点検",
+        "expected_effect": "利用可能性を正しく伝える",
+        "acceptance_ids": [
+          "AC6"
+        ]
+      }
+    ],
+    "diagram": "YAML解析→要件走査→正常/反例で試験→unittest→ZIP開封→D1 ACごとに再判定"
+  },
+  "attempts": [
+    {
+      "id": "T1",
+      "method": "document-and-audit-package",
+      "family": "structured-validation",
+      "outcome": "pass",
+      "evidence": "verification/preflight.log: YAMLメタデータPASS、サンプルPASS、ZIP事前展開PASS; verification/negative-test-results.log: 反例で3件検出（終了コード1）; verification/test-results.log: 22件OK"
+    }
+  ],
+  "pivots": [],
+  "d4": {
+    "diagram": "D1のAC1-2[形式・規則]→現物SKILLとmanifest確認PASS | AC3[反例]→3件検出PASS | AC4[22件]→全件PASS | AC5[ZIP]→事前展開PASS | AC6[案内]→README点検PASS",
+    "results": [
+      {
+        "acceptance_id": "AC1",
+        "status": "pass",
+        "evidence": "verification/preflight.log: PyYAMLでフロントマター読み込み、ディレクトリ名/文字数の形式検査PASS"
+      },
+      {
+        "acceptance_id": "AC2",
+        "status": "pass",
+        "evidence": "SKILL.mdにD0-D4/Goal Lock/2回/3系統の規則があり、tests/test_audit.pyのtest_skill_header_and_sections_presentがPASS"
+      },
+      {
+        "acceptance_id": "AC3",
+        "status": "pass",
+        "evidence": "verification/preflight.logの正常記録PASSとverification/negative-test-results.logの不正記録3件FAILを対比"
+      },
+      {
+        "acceptance_id": "AC4",
+        "status": "pass",
+        "evidence": "verification/test-results.log: Ran 22 tests / OK（Python unittestを実行）"
+      },
+      {
+        "acceptance_id": "AC5",
+        "status": "pass",
+        "evidence": "verification/preflight.log: PREFLIGHT ZIP: PASS, CRC検査とSKILL.md格納の実測。最終ZIPも作成後に再検査"
+      },
+      {
+        "acceptance_id": "AC6",
+        "status": "pass",
+        "evidence": "README.mdにCodex/ChatGPT/汎用向け手順と未インストール明記、利用可能性の留保を記載"
+      }
+    ],
+    "verdict": "pass",
+    "limitations": [
+      "スキルをChatGPTアカウントへインストールする操作は未実施",
+      "監査は証拠の実在・美観・他モデルでの遵守率を保証しない"
+    ]
+  }
+}

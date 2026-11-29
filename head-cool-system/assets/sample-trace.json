@@ -1,0 +1,99 @@
+{
+  "task": "仮想UI演習：押した結果が分からない操作を見直す（実物検証ではない）",
+  "mode": "full",
+  "goal_lock": {
+    "goal": "仮想UIで、操作したことと結果を容易に理解できる構造を設計する",
+    "acceptance": [
+      {
+        "id": "AC1",
+        "criterion": "押下した位置付近に増分の表示が出る設計",
+        "verification": "試作用UI仕様のレビュー"
+      },
+      {
+        "id": "AC2",
+        "criterion": "累計が主操作画面から読める設計",
+        "verification": "試作用UI仕様のレビュー"
+      }
+    ],
+    "constraints": [
+      "既存の押下イベント自体は変えない"
+    ],
+    "sha256": "a13518c4f397e05a139b6e5ee6efdd3b30154f62a10b140c5839a7b1155b084c"
+  },
+  "d0": {
+    "observations": [
+      {
+        "fact": "演習の想定では反応が右上の小さな数字だけ",
+        "source": "演習シナリオ（架空の前提）"
+      }
+    ],
+    "unknowns": [
+      "実ブラウザでの視認性"
+    ],
+    "problem": "数値変化を認識するまでの視線移動が大きい",
+    "diagram": "押下（中央）→数値（右上）→見逃し→次の入力を迷う"
+  },
+  "d1": {
+    "diagram": "押下（中央）→増分表示（同位置）→累計把握（近傍）→次の操作を理解"
+  },
+  "d2": {
+    "hypothesis": "操作と表示の距離が大きいことがフィードバック欠落の主因",
+    "discriminating_test": "表示座標を固定した比較ワイヤーで操作点と情報点の近接性をレビュー",
+    "alternatives": [
+      {
+        "family": "spatial-feedback",
+        "tradeoff": "近接性が改善するが重なりに注意"
+      },
+      {
+        "family": "audio-feedback",
+        "tradeoff": "目線不要だが無音環境で不十分"
+      }
+    ],
+    "diagram": "入力イベント→増分→局所フィードバック→累計→操作理解"
+  },
+  "d3": {
+    "operations": [
+      {
+        "action": "仕様に局所+1表示を追記",
+        "expected_effect": "押下の結果を直近に配置",
+        "acceptance_ids": [
+          "AC1"
+        ]
+      },
+      {
+        "action": "仕様に中央の累計表示を追記",
+        "expected_effect": "累計を視線移動なしで確認可能な設計",
+        "acceptance_ids": [
+          "AC2"
+        ]
+      }
+    ],
+    "diagram": "押す→中央+1を表示する仕様追記 / 中央累計の仕様追記→ワイヤーレビュー"
+  },
+  "attempts": [
+    {
+      "id": "T1",
+      "method": "nearby-number",
+      "family": "spatial-feedback",
+      "outcome": "pass",
+      "evidence": "演習用ワイヤー仕様に記載済み。実画面のPASSを意味しない"
+    }
+  ],
+  "pivots": [],
+  "d4": {
+    "diagram": "目標AC1: 局所+1 / 仕様: 局所+1（合致） | 目標AC2: 累計 / 仕様: 累計（合致）",
+    "results": [
+      {
+        "acceptance_id": "AC1",
+        "status": "pass",
+        "evidence": "仕様内のD3操作1に局所+1を記載。あくまで仕様レビュー"
+      },
+      {
+        "acceptance_id": "AC2",
+        "status": "pass",
+        "evidence": "仕様内のD3操作2に累計を記載。あくまで仕様レビュー"
+      }
+    ],
+    "verdict": "pass"
+  }
+}

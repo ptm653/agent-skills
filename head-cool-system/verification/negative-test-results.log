@@ -1,0 +1,4 @@
+FAIL LOCK: D1の受け入れ条件・目的・制約がGoal Lock後に変更されています
+FAIL REPEAT: T2: 同一手法2回失敗後の原因再診断がありません
+FAIL VERDICT: 最終の失敗より後に成功試行がないのに総合PASSを主張しています
+RESULT: FAIL (3件の記録上の問題)
