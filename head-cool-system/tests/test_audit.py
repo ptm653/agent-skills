@@ -22,6 +22,22 @@ def fail_trial(id, method, family):
     return {"id": id, "method": method, "family": family, "outcome": "fail", "evidence": f"仮想試行ログ#{id}: ACに改善なし"}
 
 
+def trial(id, method, family, outcome):
+    return {"id": id, "method": method, "family": family, "outcome": outcome, "evidence": f"仮想試行ログ#{id}: {outcome}"}
+
+
+def failed_trace(*attempts):
+    t = sample()
+    t["attempts"] = list(attempts)
+    t["d4"]["results"][0] = {"acceptance_id": "AC1", "status": "fail", "evidence": "演習: 未達"}
+    t["d4"]["verdict"] = "fail"
+    return t
+
+
+def pivot(id, trigger, new_family):
+    return {"trigger_attempt_id": id, "trigger": trigger, "diagnosis": "原因を再診断", "d0_or_d2_revision": "因果構造を見直す", "new_family": new_family}
+
+
 def re_lock(trace):
     trace["goal_lock"]["sha256"] = mod.goal_sha256(trace["goal_lock"])
     return trace
@@ -97,6 +113,39 @@ class HeadCoolSystemTests(unittest.TestCase):
         t["attempts"] = [fail_trial("T1", "color-only", "color"), fail_trial("T2", "resize", "size"), fail_trial("T3", "color-only", "color")]
         self.assertHasCode(t, "REPEAT")
 
+    def test_renamed_methods_in_same_family_count_together(self):
+        t = failed_trace(fail_trial("T1", "red-to-blue", "color"), fail_trial("T2", "resize", "size"), fail_trial("T3", "blue-to-green", "color"))
+        self.assertHasCode(t, "REPEAT")
+        t["pivots"] = [pivot("T3", "same_method_twice", "layout")]
+        self.assertEqual(mod.audit(t), [])
+
+    def test_renaming_method_cannot_bypass_family_stop(self):
+        t = failed_trace(fail_trial("T1", "red", "color"), fail_trial("T2", "blue", "color"), fail_trial("T3", "green", "color"))
+        t["pivots"] = [pivot("T2", "same_method_twice", "layout")]
+        self.assertHasCode(t, "REPEAT")
+
+    def test_same_method_cannot_be_relabelled_as_another_family(self):
+        t = failed_trace(fail_trial("T1", "color-only", "color"), fail_trial("T2", "color-only", "new-color"))
+        self.assertHasCode(t, "ATTEMPTS")
+
+    def test_other_family_pass_does_not_reset_counter(self):
+        t = failed_trace(fail_trial("T1", "red", "color"), trial("T2", "resize", "size", "pass"), fail_trial("T3", "blue", "color"))
+        self.assertHasCode(t, "REPEAT")
+
+    def test_same_family_pass_before_limit_resets_counter(self):
+        t = failed_trace(fail_trial("T1", "red", "color"), trial("T2", "blue", "color", "pass"), fail_trial("T3", "red", "color"))
+        self.assertEqual(mod.audit(t), [])
+
+    def test_blocked_trial_neither_counts_nor_resets(self):
+        t = failed_trace(fail_trial("T1", "red", "color"), trial("T2", "blue", "color", "blocked"))
+        self.assertEqual(mod.audit(t), [])
+        t["attempts"].append(fail_trial("T3", "green", "color"))
+        self.assertHasCode(t, "REPEAT")
+
+    def test_three_distinct_families_count_history_even_with_pass(self):
+        t = failed_trace(fail_trial("T1", "red", "color"), trial("T2", "blue", "color", "pass"), fail_trial("T3", "big", "size"), fail_trial("T4", "center", "layout"))
+        self.assertHasCode(t, "STRUCTURE")
+
     def test_two_failures_with_diagnosis_pass(self):
         t = sample()
         t["attempts"] = [fail_trial("T1", "color-only", "color"), fail_trial("T2", "color-only", "color"),
@@ -137,6 +186,23 @@ class HeadCoolSystemTests(unittest.TestCase):
         t = sample()
         t["attempts"] = [fail_trial("T1", "red", "color"), fail_trial("T2", "big", "size"), fail_trial("T3", "center", "layout"), fail_trial("T4", "yellow", "color")]
         t["pivots"] = [{"trigger_attempt_id": "T3", "trigger": "three_families", "diagnosis": "原因確認", "d0_or_d2_revision": "構造再検討", "new_family": "flow-redesign"}]
+        self.assertHasCode(t, "STRUCTURE")
+
+    def test_three_failures_then_unannounced_family_rejected(self):
+        t = failed_trace(fail_trial("T1", "red", "color"), fail_trial("T2", "big", "size"), fail_trial("T3", "center", "layout"), fail_trial("T4", "rewrite-timing", "timing"))
+        t["pivots"] = [pivot("T3", "three_families", "flow-redesign")]
+        self.assertHasCode(t, "STRUCTURE")
+
+    def test_structural_pivot_checks_first_executed_trial_not_blocked(self):
+        t = failed_trace(fail_trial("T1", "red", "color"), fail_trial("T2", "big", "size"), fail_trial("T3", "center", "layout"), trial("T4", "try-audio", "audio", "blocked"), fail_trial("T5", "rewrite-flow", "flow-redesign"))
+        t["pivots"] = [pivot("T3", "three_families", "flow-redesign")]
+        self.assertEqual(mod.audit(t), [])
+        t["attempts"][-1]["family"] = "timing"
+        self.assertHasCode(t, "STRUCTURE")
+
+    def test_conflicting_structural_pivots_rejected(self):
+        t = failed_trace(fail_trial("T1", "red", "color"), fail_trial("T2", "big", "size"), fail_trial("T3", "center", "layout"))
+        t["pivots"] = [pivot("T3", "three_families", "flow-redesign"), pivot("T3", "three_families", "timing")]
         self.assertHasCode(t, "STRUCTURE")
 
     def test_lock_command_refuses_overwrite(self):

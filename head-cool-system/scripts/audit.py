@@ -141,14 +141,14 @@ def audit(trace: Any) -> list[str]:
         pivots = []
     valid_pivots = [p for p in pivots if isinstance(p, dict)]
     seen_attempt_ids: set[str] = set()
+    method_families: dict[str, str] = {}
     failed_families: set[str] = set()
     repeated_triggers: set[str] = set()
-    structure_triggers: set[str] = set()
-    failed_method_counts: dict[str, int] = {}
-    banned_methods: set[str] = set()
-    structure_triggered = False
+    failed_family_counts: dict[str, int] = {}
+    banned_families: set[str] = set()
     first_three_families: set[str] = set()
     must_change_structure_after: str | None = None
+    first_structural_attempt: tuple[str, str] | None = None
     for i, at in enumerate(attempts):
         if not isinstance(at, dict):
             err("ATTEMPTS", f"attempts[{i}]はオブジェクトです")
@@ -160,27 +160,35 @@ def audit(trace: Any) -> list[str]:
         if aid in seen_attempt_ids:
             err("ATTEMPTS", f"重複id: {aid}")
         seen_attempt_ids.add(aid)
-        if method in banned_methods:
-            err("REPEAT", f"{aid}: 同一手法{method}を2回失敗後も続けています")
-        if must_change_structure_after is not None and family in first_three_families:
-            err("STRUCTURE", f"{aid}: 3系統失敗後、構造転換前の手法系統{family}で続行しています")
+        method, family = method.strip(), family.strip()
+        previous_family = method_families.setdefault(method, family)
+        if family != previous_family:
+            err("ATTEMPTS", f"{aid}: 同じ手法{method}の系統を{previous_family}から{family}へ変更しています")
+        # blocked は未実行・検証不能。失敗にも成功にも数えない。
+        if outcome == "blocked":
+            continue
+        if family in banned_families:
+            err("REPEAT", f"{aid}: 同一系統{family}を2回失敗後も続けています")
+        if must_change_structure_after is not None:
+            if first_structural_attempt is None:
+                first_structural_attempt = (aid, family)
+            if family in first_three_families:
+                err("STRUCTURE", f"{aid}: 3系統失敗後、構造転換前の手法系統{family}で続行しています")
         if outcome == "fail":
-            failed_method_counts[method] = failed_method_counts.get(method, 0) + 1
+            failed_family_counts[family] = failed_family_counts.get(family, 0) + 1
             failed_families.add(family)
-            if failed_method_counts[method] == 2:
+            if failed_family_counts[family] == 2:
                 repeated_triggers.add(aid)
-                banned_methods.add(method)
-            if len(failed_families) >= 3 and not structure_triggered:
-                structure_triggers.add(aid)
-                structure_triggered = True
+                banned_families.add(family)
+            if len(failed_families) >= 3 and must_change_structure_after is None:
                 first_three_families = set(failed_families)
                 must_change_structure_after = aid
         elif outcome == "pass":
-            failed_method_counts[method] = 0
+            failed_family_counts[family] = 0
     for pivot in valid_pivots:
         pid = pivot.get("trigger_attempt_id")
         reason = pivot.get("trigger")
-        if pid not in seen_attempt_ids:
+        if not nonempty(pid) or pid not in seen_attempt_ids:
             err("PIVOT", f"未登録試行を参照しています: {pid}")
         if reason not in ("same_method_twice", "three_families", "other"):
             err("PIVOT", f"不明なtrigger: {reason}")
@@ -190,13 +198,22 @@ def audit(trace: Any) -> list[str]:
             err("PIVOT", "3系統失敗後には新しい構造的手法を記録してください")
     for trigger_id in repeated_triggers:
         if not any(p.get("trigger_attempt_id") == trigger_id and p.get("trigger") == "same_method_twice" for p in valid_pivots):
-            err("REPEAT", f"{trigger_id}: 同一手法2回失敗後の原因再診断がありません")
-    for trigger_id in structure_triggers:
+            err("REPEAT", f"{trigger_id}: 同一系統2回失敗後の原因再診断がありません")
+    if must_change_structure_after is not None:
+        trigger_id = must_change_structure_after
         matching = [p for p in valid_pivots if p.get("trigger_attempt_id") == trigger_id and p.get("trigger") == "three_families"]
         if not matching:
             err("STRUCTURE", f"{trigger_id}: 3系統失敗後の構造見直しがありません")
-        elif all(p.get("new_family") in first_three_families for p in matching):
-            err("STRUCTURE", f"{trigger_id}: 失敗済み3系統に戻っています")
+        elif len(matching) != 1:
+            err("STRUCTURE", f"{trigger_id}: 構造転換の記録は1件に確定してください")
+        elif nonempty(matching[0].get("new_family")):
+            new_family = matching[0]["new_family"].strip()
+            if new_family in first_three_families:
+                err("STRUCTURE", f"{trigger_id}: 失敗済み3系統に戻っています")
+            if first_structural_attempt is not None:
+                aid, family = first_structural_attempt
+                if family != new_family:
+                    err("STRUCTURE", f"{aid}: 構造転換で申告した系統{new_family}と実際の試行系統{family}が一致しません")
 
     results = d4.get("results")
     result_ids: list[str] = []
